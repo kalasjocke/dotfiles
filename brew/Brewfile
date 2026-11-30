@@ -113,6 +113,8 @@ cask "postico"
 cask "slack-cli"
 # Music streaming service
 cask "spotify"
+# Terminal-based web browser
+cask "terminal-browser"
 # Multimedia player
 cask "vlc"
 # Voice-to-text dictation with AI-powered auto-editing
