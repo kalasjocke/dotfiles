@@ -73,17 +73,22 @@ source <(fzf --zsh)
 # Find and replace across files: agr <from> <to>
 function agr { rg -0 -l "$1" . | AGR_FROM="$1" AGR_TO="$2" xargs -0 perl -pi -e 's/$ENV{AGR_FROM}/$ENV{AGR_TO}/g'; }
 
-# cd to the folder, worktree or not, of the Claude Code session in this Rex tab
-# or tmux window. Claude records each session in ~/.claude/sessions/<pid>.json,
-# keyed by the pid of the claude process in the pane. A pane showing a
-# background session runs a separate claude process, though, and only the pane
-# title links the two: Claude titles the pane with the background session's
-# name, sometimes after a status symbol like "✳ ", and tab-name.sh adds the
-# context size after it in Rex, like "dotfiles (76k)". The folder is the one
-# the session started in, unless the transcript's last entry is in another
-# worktree of the same repo. That covers worktrees from Claude's own worktree
-# tool and ones a session made with git and cd'd into. A cd into a subfolder or
-# another repo doesn't count.
+# cd to the folder of the Claude Code session in this Rex tab or tmux window,
+# including a worktree it moved into.
+#
+# Claude records each session in ~/.claude/sessions/<pid>.json. cdw takes the
+# first of:
+#
+# - The latest background session whose name is the pane title. Claude may put
+#   a status symbol like "✳ " before the name, and in Rex tab-name.sh adds the
+#   context size after it, like "dotfiles (76k)".
+# - The background session the pane's session moved its work to, from its
+#   parkedJobId.
+# - The session of the claude process in the pane.
+#
+# The folder is the one the session started in, unless the transcript's last
+# entry is in another worktree of the same repo, from Claude's worktree tool or
+# from git. A cd into a subfolder or another repo doesn't count.
 function cdw {
   if [[ -n $REX_BLOCK ]]; then
     _cdw_rex
@@ -100,10 +105,12 @@ function _cdw_dir {
   local pid=$1 title=$2 sid cwd last root
   local -a transcript
   IFS=$'\t' read -r sid cwd < <(jq -rs --arg t "$title" --argjson p "$pid" '
-    (map(select(.kind == "bg" and ((.name // "") as $n
+    (map(select(.pid == $p)) | .[0].parkedJobId) as $j
+    | (map(select(.kind == "bg" and ((.name // "") as $n
       | $n != "" and ($t == $n or ($t | endswith(" " + $n))
         or ($t | startswith($n + " ("))))))
       | sort_by(-(.updatedAt // 0)))
+    + map(select($j != null and .jobId == $j))
     + map(select(.pid == $p))
     | .[0] // empty | "\(.sessionId)\t\(.cwd)"' ~/.claude/sessions/*.json(N) 2>/dev/null)
   transcript=(~/.claude/projects/*/$sid.jsonl(N))
