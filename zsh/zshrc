@@ -158,6 +158,17 @@ function _cdw_tmux {
   return 1
 }
 
+# cd from a worktree to the main checkout of its repo, the folder that holds the
+# shared .git.
+function cdd {
+  local common
+  common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
+    echo "cdd works only in a git repo" >&2
+    return 1
+  }
+  cd "${common:h}"
+}
+
 # Enable vim mode
 bindkey -v
 
