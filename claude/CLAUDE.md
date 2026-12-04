@@ -116,3 +116,8 @@ Co-Authored-By: ...
   description, write each paragraph and bullet on one line.
 - In a plan, indent a bullet's continuation lines to line up with its text.
   Don't wrap headings, tables, code blocks or links that would break.
+
+# Formatting
+
+- Format JavaScript, TypeScript, JSON, CSS and Markdown with oxfmt, not
+  Prettier. When a repo needs a formatter, add oxfmt with an `.oxfmtrc.json`.

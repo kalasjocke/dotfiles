@@ -213,16 +213,13 @@ vim.lsp.config("*", {
 })
 
 local eslint = require("efmls-configs.linters.eslint")
-local prettier = require("efmls-configs.formatters.prettier_d")
 local stylua = require("efmls-configs.formatters.stylua")
 local languages = {
-	typescript = { eslint, prettier },
-	typescriptreact = { eslint, prettier },
-	json = { eslint, prettier },
-	css = { eslint, prettier },
-	html = { prettier },
+	typescript = { eslint },
+	typescriptreact = { eslint },
+	json = { eslint },
+	css = { eslint },
 	lua = { stylua },
-	markdown = { prettier },
 }
 
 -- efm
@@ -238,8 +235,8 @@ vim.lsp.config("efm", {
 	},
 })
 
--- oxfmt (mcu); attaches only where an .oxfmtrc.json is found, so prettier via
--- efm keeps handling everything else
+-- oxfmt formats everything except Lua. It uses the nearest .oxfmtrc.json and
+-- its defaults where there is none.
 vim.lsp.config("oxfmt", {
 	cmd = function(dispatchers, config)
 		local local_bin = vim.fs.joinpath(config.root_dir or "", "node_modules", ".bin", "oxfmt")
@@ -247,13 +244,8 @@ vim.lsp.config("oxfmt", {
 		return vim.lsp.rpc.start({ bin, "--lsp" }, dispatchers, { cwd = config.root_dir })
 	end,
 	filetypes = { "typescript", "typescriptreact", "json", "css", "html", "markdown" },
-	-- only activate where the marker exists; not calling on_dir keeps oxfmt off
-	-- buffers in repos still on prettier
 	root_dir = function(bufnr, on_dir)
-		local root = vim.fs.root(bufnr, ".oxfmtrc.json")
-		if root then
-			on_dir(root)
-		end
+		on_dir(vim.fs.root(bufnr, ".oxfmtrc.json") or vim.fs.root(bufnr, ".git") or vim.fn.getcwd())
 	end,
 })
 
