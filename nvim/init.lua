@@ -354,7 +354,10 @@ vim.api.nvim_create_autocmd("LspAttach", {
 		local opts = { buffer = args.buf, silent = true }
 
 		vim.keymap.set("n", "<leader>h", vim.lsp.buf.hover, opts)
-		vim.keymap.set("n", "gd", "<cmd>Trouble lsp_definitions open<cr>", opts)
+		-- markdown sets its own gd, which follows the link under the cursor
+		if vim.bo[args.buf].filetype ~= "markdown" then
+			vim.keymap.set("n", "gd", "<cmd>Trouble lsp_definitions open<cr>", opts)
+		end
 		vim.keymap.set("n", "gD", definition_vsplit, opts)
 		vim.keymap.set("n", "S", vim.lsp.buf.signature_help, opts)
 		vim.keymap.set("n", "<leader>r", "<cmd>Trouble lsp_references open focus=true<cr>", opts)
@@ -413,6 +416,7 @@ vim.api.nvim_create_autocmd("FileType", {
 			vim.cmd('execute "normal! \\<LeftMouse>"')
 			open_link_under_cursor()
 		end, { buffer = args.buf })
+		vim.keymap.set("n", "gd", open_link_under_cursor, { buffer = args.buf })
 	end,
 })
 
